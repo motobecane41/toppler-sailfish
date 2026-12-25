@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Toppler
+Comment=Nebulus / Tower Toppler clone
+Icon=toppler
+Exec=/usr/bin/toppler
+
+[X-Sailjail]
+Sandboxing=Disabled
