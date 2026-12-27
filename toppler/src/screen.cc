@@ -28,6 +28,7 @@
 #include "level.h"
 #include "decl.h"
 #include "keyb.h"
+#include "arcade_sdl.h"
 #include "configuration.h"
 
 #include <algorithm>
@@ -1040,88 +1041,18 @@ scr_putrect(int x, int y, int br, int h, Uint8 colr, Uint8 colg, Uint8 colb, Uin
 
 /* Sailfish port: draw the on-screen touch buttons over the game image */
 
-static void touch_disc(SDL_Renderer *r, int cx, int cy, int rad)
-{
-  for (int dy = -rad; dy <= rad; dy++) {
-    int dx = 0;
-    while ((dx + 1) * (dx + 1) + dy * dy <= rad * rad) dx++;
-    SDL_Rect row;
-    row.x = cx - dx;
-    row.y = cy + dy;
-    row.w = 2 * dx + 1;
-    row.h = 1;
-    SDL_RenderFillRect(r, &row);
-  }
-}
-
 static void scr_draw_touch_buttons(void)
 {
   ttouchbtn btns[ttbtn_count];
   int n = ttbtn_count;
-
   key_touch_buttons(&n, btns);
-  if (n <= 0)
-    return;
-
+  const int icons[] = {ARC_UP, ARC_DOWN, ARC_LEFT, ARC_RIGHT, ARC_FIRE, ARC_PAUSE};
   SDL_SetRenderDrawBlendMode(sdlRenderer, SDL_BLENDMODE_BLEND);
-
-  for (int i = 0; i < n; i++) {
-    int cx = btns[i].cx, cy = btns[i].cy, rad = btns[i].r;
-
-    /* translucent disc, brighter while pressed */
-    SDL_SetRenderDrawColor(sdlRenderer, 255, 255, 255,
-                           btns[i].pressed ? 100 : 40);
-    touch_disc(sdlRenderer, cx, cy, rad);
-
-    /* glyph */
-    SDL_SetRenderDrawColor(sdlRenderer, 255, 255, 255,
-                           btns[i].pressed ? 220 : 130);
-    int g = rad / 2;
-    SDL_Point p[4];
-    switch (btns[i].kind) {
-    case ttbtn_up:
-      p[0] = SDL_Point{cx, cy - g};
-      p[1] = SDL_Point{cx - g, cy + g / 2};
-      p[2] = SDL_Point{cx + g, cy + g / 2};
-      p[3] = SDL_Point{cx, cy - g};
-      SDL_RenderDrawLines(sdlRenderer, p, 4);
-      break;
-    case ttbtn_down:
-      p[0] = SDL_Point{cx, cy + g};
-      p[1] = SDL_Point{cx - g, cy - g / 2};
-      p[2] = SDL_Point{cx + g, cy - g / 2};
-      p[3] = SDL_Point{cx, cy + g};
-      SDL_RenderDrawLines(sdlRenderer, p, 4);
-      break;
-    case ttbtn_left:
-      p[0] = SDL_Point{cx - g, cy};
-      p[1] = SDL_Point{cx + g / 2, cy - g};
-      p[2] = SDL_Point{cx + g / 2, cy + g};
-      p[3] = SDL_Point{cx - g, cy};
-      SDL_RenderDrawLines(sdlRenderer, p, 4);
-      break;
-    case ttbtn_right:
-      p[0] = SDL_Point{cx + g, cy};
-      p[1] = SDL_Point{cx - g / 2, cy - g};
-      p[2] = SDL_Point{cx - g / 2, cy + g};
-      p[3] = SDL_Point{cx + g, cy};
-      SDL_RenderDrawLines(sdlRenderer, p, 4);
-      break;
-    case ttbtn_fire:
-      /* plain disc, no glyph: the whole lower-right button is fire */
-      break;
-    case ttbtn_pause: {
-      /* two vertical bars */
-      int bw = rad / 4, bh = rad;
-      SDL_Rect b1 = { cx - bw - rad / 5, cy - bh / 2, bw, bh };
-      SDL_Rect b2 = { cx + rad / 5, cy - bh / 2, bw, bh };
-      SDL_RenderFillRect(sdlRenderer, &b1);
-      SDL_RenderFillRect(sdlRenderer, &b2);
-      break;
-    }
-    }
+  for (int i=0; i<n; ++i) {
+    const auto &b=btns[i];
+    arcade_draw_key(sdlRenderer,b.cx,b.cy,b.r,icons[b.kind],b.pressed,0);
   }
-
+  arcade_draw_close(sdlRenderer,SCREENWID,SCREENHEI,0);
   SDL_SetRenderDrawBlendMode(sdlRenderer, SDL_BLENDMODE_NONE);
 }
 

@@ -1,7 +1,7 @@
 Name:       toppler
 Summary:    Nebulus / Tower Toppler clone with touch controls
 Version:    1.3
-Release:    11
+Release:    12
 License:    GPLv2+
 URL:        https://gitlab.com/roever/toppler
 BuildRequires:  pkgconfig(sdl2)

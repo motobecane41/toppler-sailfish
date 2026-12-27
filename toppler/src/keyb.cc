@@ -39,7 +39,7 @@ static SDL_Joystick *joy;
  * Keyboard and gamepad input are unchanged.
  */
 
-#include "arcade.h"
+#include "arcade_sdl.h"
 static ArcadeTouches touches;
 static int tcount[ttbtn_count];  /* fingers/mouse holding each button */
 static bool touchfinger_seen;  /* any SDL_FINGER* event seen so far */
@@ -97,12 +97,10 @@ static void touch_release(int btn)
  * to the same logical canvas used for drawing, including letterboxing. */
 static void touch_layout(ttouchbtn *btns)
 {
-  /* Smaller discs: the previous sizes covered too much of the game
-   * image. The hit test uses r * 3 / 2, so the radius also sets the
-   * touch target size. Pause keeps its absolute size. */
-  const int r = SCREENHEI / 9;
-  const int d = r * 3 / 2;
-  const int cx = d + r + 30, cy = SCREENHEI - cx;
+  const int r = arcade_scaled(SCREENHEI * 7 / 100);
+  const int d = r * 2;
+  const int cx = d + r + SCREENHEI / 24, cy = SCREENHEI - cx;
+  const auto corner = arcade_close(SCREENWID, SCREENHEI);
   auto place = [btns](int kind, int x, int y, int radius) {
     btns[kind].kind = kind;
     btns[kind].cx = x;
@@ -113,8 +111,8 @@ static void touch_layout(ttouchbtn *btns)
   place(ttbtn_down, cx, cy + d, r);
   place(ttbtn_left, cx - d, cy, r);
   place(ttbtn_right, cx + d, cy, r);
-  place(ttbtn_fire, SCREENWID - 108, cy, r * 3 / 2);
-  place(ttbtn_pause, SCREENWID - 64, 64, SCREENHEI * 3 / 28);
+  place(ttbtn_fire, SCREENWID - 2*r, SCREENHEI - 2*r, r * 3 / 2);
+  place(ttbtn_pause, SCREENWID - corner.x, corner.y, corner.r);
 }
 
 
@@ -134,6 +132,7 @@ static int touch_hit(int x, int y)
 
 static void touch_finger_down(SDL_FingerID fid, int x, int y)
 {
+  if (arcade_close_hit(SCREENWID, SCREENHEI, x, y)) { arcade_request_exit(); return; }
   ArcadeFinger *f = arcade_down(&touches, fid, x, y, SDL_GetTicks());
   if (!f) return;
   f->role = touch_hit(x, y);
